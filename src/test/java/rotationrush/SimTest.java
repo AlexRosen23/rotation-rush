@@ -94,10 +94,33 @@ public final class SimTest {
 
         check("vision covers where you stand and where you are going", () -> {
             Sim s = new Sim(13);
-            Sim.Threat far = threat(2, 30_000, 100);
+            s.t = 9000;
+            Sim.Threat far = born(2, 1000, 30_000, 100);
             yes(!s.isRevealed(far), "a distant quiet node should stay dark");
             s.order(2);
             yes(s.isRevealed(far), "rotating towards it should reveal it");
+        });
+
+        check("a new threat pings, then the node goes dark", () -> {
+            Sim s = new Sim(13);
+            s.t = 1000;
+            Sim.Threat far = born(2, 1000, 30_000, 100);
+            yes(s.isRevealed(far), "a threat should announce itself when it starts");
+            s.t = 1000 + Sim.PING_MS + 1;
+            yes(!s.isRevealed(far), "the ping should not last");
+        });
+
+        check("a ping leaves time to cross the map", () -> {
+            // Without this the game cannot be played, only guessed at.
+            Sim s = new Sim(2);
+            for (int i = 0; i < 1200 && !s.over; i++) {
+                s.step(50);
+                for (Sim.Threat th : s.live()) {
+                    if (th.bornT != s.t) continue;
+                    yes(th.resolveT - th.bornT >= Sim.TRAVEL_MS + Sim.PING_MS,
+                            "a threat was unreachable from the moment it appeared");
+                }
+            }
         });
 
         check("an unseen threat is revealed just before it lands", () ->
@@ -135,6 +158,10 @@ public final class SimTest {
 
     private static Sim.Threat threat(int node, double resolveT, int value) {
         return new Sim.Threat(node, 0, resolveT, value);
+    }
+
+    private static Sim.Threat born(int node, double bornT, double resolveT, int value) {
+        return new Sim.Threat(node, bornT, resolveT, value);
     }
 
     private interface Case { void run() throws Exception; }

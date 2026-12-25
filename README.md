@@ -19,9 +19,11 @@ then you live with it:
 
 - **A rotation takes 2.6 seconds and cannot be cancelled.** Committing is the
   whole decision. Changing your mind is not an option the game offers.
-- **You only see pressure where you are and where you are heading.** Every other
-  node shows `?` until the threat is 1.5 seconds from landing, by which point you
-  cannot reach it. Vision is the resource.
+- **Pressure announces itself once, then goes dark.** A new threat flashes its
+  value and its timer for 1.3 seconds wherever it appears. After that the node
+  shows only `?`: you know it is contested, you no longer know how long you have.
+  The live timer is visible only where you stand and where you are heading, so
+  the clock you are racing is the one in your head.
 - **Arriving early pays double.** Scraping in at the last instant still scores,
   but at face value. The game pays for reading a threat before it is obvious.
 - **Three lives.** Concede a node and the combo resets to one.
@@ -29,6 +31,12 @@ then you live with it:
 A stranger at a booth can be taught this in one sentence - *be standing on the
 circle before it closes* - and still lose to the real mechanic, which is triage
 under incomplete information.
+
+The balance is measured rather than guessed at. `tools/film/.../Balance.java`
+plays 300 rounds headlessly: the reference player reaches the horn in 100% of
+them with a median score of 22,350, while a player who never rotates is dead
+after 21 seconds with 200. Skill shows up in the score, not in survival, which
+is what you want when a stranger has one try and a queue behind them.
 
 ## Running it
 
