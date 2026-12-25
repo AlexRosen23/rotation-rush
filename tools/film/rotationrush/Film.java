@@ -73,7 +73,10 @@ public final class Film {
             }
             g.dispose();
 
-            ImageIO.write(img, "png", new File(dir, String.format("f%05d.png", frame++)));
+            // JPEG, not PNG: these frames exist for a few seconds on their way into
+            // ffmpeg, and PNG compression made recording a 60-second round take
+            // ten minutes. The video codec is lossy regardless.
+            ImageIO.write(img, "jpg", new File(dir, String.format("f%05d.jpg", frame++)));
             s.step(DT);
         }
         Sim s = holder[0];
