@@ -1,0 +1,13 @@
+{
+  "name": "rotation-rush",
+  "version": "1.0.0",
+  "description": "A 60-second macro-rotation booth game for the Cloud9 x JetBrains hackathon",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "build": "tsc",
+    "serve": "node --run build && node tools/serve.js"
+  },
+  "devDependencies": { "typescript": "^5.7.2" }
+}
