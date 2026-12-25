@@ -20,8 +20,12 @@ final class Board extends JPanel {
     static final Color TEXT = new Color(0xe8eefc);
     static final Color DIM = new Color(0x7c89a6);
 
-    /** Node centres on a 1000x640 stage, scaled to whatever the window is. */
-    static final double[][] POS = {{250, 190}, {750, 190}, {500, 520}};
+    /**
+     * Node centres on a 1000x640 stage, scaled to whatever the window is. The
+     * bottom node sits at 470, not 520: a label is drawn 122px below its centre,
+     * and at 520 the third node's key hint fell off the bottom of the stage.
+     */
+    static final double[][] POS = {{250, 205}, {750, 205}, {500, 470}};
     private static final double STAGE_W = 1000, STAGE_H = 640;
 
     private final transient Sim[] sim;

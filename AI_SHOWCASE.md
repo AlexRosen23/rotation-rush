@@ -14,8 +14,10 @@ debugged and documented it. I am not going to dress that up as pair programming.
 
 That makes the interesting question not *how much* AI was used, but **what
 caught the mistakes**, because an agent writing unsupervised produces confident,
-plausible, wrong work at speed. Three things caught them here: tests that drive
-the real rules, a renderer that can be checked without a window, and the IDE.
+plausible, wrong work at speed. Four things caught them here: tests that drive the
+real rules, a renderer that can be checked without a window, a reference player
+that measures the balance, and the IDE - twice, once by refusing to understand
+the code and once by refusing to run at all.
 
 ## What the tests caught
 
@@ -57,11 +59,26 @@ fake green tick into a real finding - and the game was rebuilt in Java, where
 IDEA CE is a first-class tool for the job and a booth kiosk is a fair thing to
 ship as a desktop app anyway.
 
-IDEA also supplies the toolchain: `tools/build.sh` falls back to the JetBrains
-Runtime inside the IDE, so this project builds on a Mac with no separate JDK
-installed. That is how it was in fact built, since this machine has no other
-Java. The JetBrains Runtime ships `javac` but no `jar`, so the jar is assembled
-with `zip`, which is all a jar is.
+**And then the inspection runner did not work either.** Pointed at the Java
+project, `inspect.sh` loads the profile, prints `Inspecting with the 'Project
+Default' profile`, and then sits there - killed after eight minutes with an
+empty output directory, twice. So this entry claims **no inspection results**,
+because it has none. Writing "IDEA's inspections pass" would have been the
+easiest sentence in this document and the second false one in the same project.
+What the compiler does say is real: `javac -Xlint:all` builds clean.
+
+IDEA also supplies the toolchain, literally. Before IntelliJ was installed this
+Mac had no `java` at all - the command failed outright. The only JDK on it now
+is a **JetBrains Runtime 21**, which IDEA installed, and that is what compiles
+and runs this game. `tools/build.sh` tries `JAVA_HOME`, then a working `javac`
+on the path, then the runtime bundled inside IDEA itself, so the project builds
+whether or not the IDE has registered a JDK system-wide.
+
+That script tests each candidate rather than trusting it, because macOS ships a
+`/usr/bin/javac` stub that exists and then fails - the first version of the
+script trusted `command -v` and broke on exactly that. The JetBrains Runtime
+bundled in the app also ships `javac` but no `jar`, so the jar is assembled with
+`zip`, which is all a jar is.
 
 ## Where the agent went wrong
 
@@ -80,6 +97,14 @@ reading.
 - **It served the wrong directory and misread the result.** A static server was
   already running on the port it chose, so it spent a diagnostic cycle on a page
   that belonged to an entirely different project.
+- **It shipped a game that could not be played.** Vision was so strict that a
+  threat on another node only became visible 1.5 seconds before it landed, while
+  crossing the map takes 2.6. No skill could beat that, and the agent did not
+  notice, because it had never actually tried to win. A reference player written
+  to measure the balance scored exactly what doing nothing scored - identical
+  numbers, which is what exposed it. Threats now announce themselves once when
+  they appear, and the fix is covered by a test that asserts every threat is
+  reachable from the moment it exists.
 
 Every one of those was caught by running the thing and reading the output, not
 by reasoning about it. That is the practical lesson from this build: with an
@@ -91,7 +116,7 @@ a toolchain that tells you when it does not understand your language.
 
 | Tool | What it did |
 |---|---|
-| IntelliJ IDEA Community Edition 2025.2.3 | Project model, headless inspections, and the JDK the project builds with |
+| IntelliJ IDEA Community Edition 2025.2.3 | The project model in `.idea`, and the JetBrains Runtime that compiles and runs the game - the only JDK on the machine |
 | Claude Opus 5 (Claude Code CLI) | Wrote the game, the tests and this document |
 | `javac -Xlint:all` | Compiles clean, warnings included |
 

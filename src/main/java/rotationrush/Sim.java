@@ -19,6 +19,15 @@ public final class Sim {
     public static final double ROUND_MS = 60_000;
     public static final int START_LIVES = 3;
 
+    /** How many threats may be live at once. See {@link #spawn()} for why. */
+    public static final int MAX_LIVE = 2;
+
+    /** How long a new threat stays visible before the node goes dark again. */
+    public static final double PING_MS = 1300;
+
+    /** How late a threat gives itself away, by which point you cannot reach it. */
+    public static final double TELL_MS = 1500;
+
     /** A threat resolves at {@link #resolveT}. Be standing there by then, or concede it. */
     public static final class Threat {
         public final int node;
@@ -63,7 +72,7 @@ public final class Sim {
     public int conceded;
     public boolean over;
 
-    private double nextSpawnT = 1200;
+    private double nextSpawnT = 1500;
     private final Rng rng;
 
     public Sim(long seed) {
@@ -85,7 +94,13 @@ public final class Sim {
     public boolean isRevealed(Threat th) {
         if (th.node == at && travel == null) return true;
         if (travel != null && (th.node == travel.to || th.node == travel.from)) return true;
-        return th.resolveT - t <= 1500;
+        // Pressure announces itself when it starts, then the node goes dark. You
+        // get one look, early enough to act on and too early to be sure about -
+        // which is the decision the game is made of. Without this the only tell
+        // arrives inside 1.5s, less than the 2.6s needed to cross the map, so no
+        // amount of skill could ever beat it.
+        if (t - th.bornT <= PING_MS) return true;
+        return th.resolveT - t <= TELL_MS;
     }
 
     /** Order a rotation. Refused mid-flight: committing is the point. */
@@ -96,17 +111,27 @@ public final class Sim {
     }
 
     private void spawn() {
+        List<Threat> current = live();
+        // With one squad and a 2.6s rotation, three simultaneous threats are not a
+        // hard choice, they are an arithmetic certainty of conceding one. Two is
+        // the number that makes the player choose rather than merely lose.
+        if (current.size() >= MAX_LIVE) return;
+
         boolean[] taken = new boolean[NODES];
-        for (Threat th : live()) taken[th.node] = true;
+        for (Threat th : current) taken[th.node] = true;
         List<Integer> free = new ArrayList<>();
         for (int n = 0; n < NODES; n++) {
             if (!taken[n]) free.add(n);
         }
         if (free.isEmpty()) return;
         int node = free.get((int) (rng.next() * free.size()));
+
         // Later threats arrive faster, so the round builds towards the horn.
-        double urgency = 1 - Math.min(t / ROUND_MS, 1) * 0.35;
-        double window = (3600 + rng.next() * 2600) * urgency;
+        double urgency = 1 - Math.min(t / ROUND_MS, 1) * 0.22;
+        double window = (4600 + rng.next() * 2400) * urgency;
+        // A threat nobody could reach is not a decision, so guarantee it is
+        // reachable from anywhere on the map, even allowing for a reaction.
+        window = Math.max(window, TRAVEL_MS + 1100);
         threats.add(new Threat(node, t, t + window, 100 + (int) (rng.next() * 3) * 50));
     }
 
@@ -167,7 +192,7 @@ public final class Sim {
 
             if (t >= nextSpawnT && t < ROUND_MS) {
                 spawn();
-                nextSpawnT = t + 2200 + rng.next() * 2200;
+                nextSpawnT = t + 3100 + rng.next() * 2100;
             }
 
             if (lives <= 0 || t >= ROUND_MS) {

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# The project's gate: compile with warnings on, run every test, build the jar.
+# Needs a JDK and nothing else.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+./tools/build.sh
